@@ -1,0 +1,1573 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Seven Steel – MES System</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@300;400;600;700;900&family=JetBrains+Mono:wght@300;400;600&family=Barlow:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --sb:300px;
+  --bg:#090b0e;--bg2:#0f1318;--bg3:#151b22;--bg4:#1c242d;
+  --border:#2a3540;--border2:#3a4a58;
+  --accent:#e8a020;--accent2:#f0c060;
+  --steel:#4a9ebb;--steel2:#6db8d4;
+  --green:#3dba6e;--red:#e05050;--yellow:#e8c030;
+  --text:#c8d8e0;--text2:#7a9aaa;--text3:#4a6070;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:'Barlow',sans-serif;min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:repeating-linear-gradient(90deg,transparent,transparent 80px,rgba(74,158,187,.015) 80px,rgba(74,158,187,.015) 81px),
+  repeating-linear-gradient(0deg,transparent,transparent 80px,rgba(74,158,187,.015) 80px,rgba(74,158,187,.015) 81px)}
+
+/* ═══ LOGIN SCREEN ═══ */
+#login-screen{
+  position:fixed;inset:0;z-index:9999;
+  background:var(--bg);
+  display:flex;align-items:center;justify-content:center;
+  padding:20px;
+}
+#login-screen.hidden{display:none}
+.login-box{
+  width:420px;max-width:100%;
+  background:var(--bg2);border:1px solid var(--border2);border-radius:12px;
+  padding:40px 36px;box-shadow:0 32px 80px rgba(0,0,0,.6);
+  position:relative;overflow:hidden;
+}
+.login-box::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,var(--accent),var(--steel),transparent);
+}
+.login-brand{
+  font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:42px;
+  letter-spacing:6px;color:var(--accent);text-transform:uppercase;
+  text-shadow:0 0 40px rgba(232,160,32,.3);margin-bottom:4px;line-height:1;
+}
+.login-brand-sub{
+  font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:4px;
+  color:var(--text3);text-transform:uppercase;margin-bottom:32px;
+}
+.login-title{font-size:16px;font-weight:600;color:var(--text);margin-bottom:6px}
+.login-sub{font-size:12px;color:var(--text3);margin-bottom:28px}
+.login-field{margin-bottom:16px}
+.login-label{font-size:11px;color:var(--text3);letter-spacing:1px;text-transform:uppercase;display:block;margin-bottom:6px}
+.login-input{
+  width:100%;padding:11px 14px;
+  background:var(--bg3);border:1px solid var(--border);border-radius:5px;
+  color:var(--text);font-family:'Barlow',sans-serif;font-size:14px;
+  outline:none;transition:border .2s;
+}
+.login-input:focus{border-color:var(--accent)}
+.btn-login{
+  width:100%;padding:13px;margin-top:8px;
+  background:var(--accent);color:#000;border:none;border-radius:5px;
+  font-family:'Barlow Condensed',sans-serif;font-size:16px;font-weight:700;
+  letter-spacing:1px;cursor:pointer;transition:all .2s;text-transform:uppercase;
+}
+.btn-login:hover{background:var(--accent2);box-shadow:0 0 20px rgba(232,160,32,.3)}
+.btn-login:disabled{opacity:.5;cursor:not-allowed}
+.login-error{
+  margin-top:12px;padding:10px 14px;
+  background:rgba(224,80,80,.1);border:1px solid rgba(224,80,80,.3);
+  border-radius:4px;font-size:12px;color:var(--red);display:none;
+}
+.login-error.show{display:block}
+.login-footer{margin-top:24px;padding-top:18px;border-top:1px solid var(--border);
+  font-size:11px;color:var(--text3);text-align:center}
+.login-spinner{display:inline-block;width:14px;height:14px;border:2px solid rgba(0,0,0,.3);
+  border-top-color:#000;border-radius:50%;animation:spin .6s linear infinite;vertical-align:middle;margin-right:6px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ═══ LOADING OVERLAY ═══ */
+#app-loading{
+  position:fixed;inset:0;z-index:9998;
+  background:var(--bg);display:flex;align-items:center;justify-content:center;
+  flex-direction:column;gap:16px;
+}
+#app-loading.hidden{display:none}
+.loading-brand{font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:32px;
+  letter-spacing:5px;color:var(--accent);text-shadow:0 0 30px rgba(232,160,32,.3)}
+.loading-dots{display:flex;gap:6px}
+.loading-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);animation:dotPulse 1.2s infinite}
+.loading-dot:nth-child(2){animation-delay:.2s}
+.loading-dot:nth-child(3){animation-delay:.4s}
+@keyframes dotPulse{0%,80%,100%{opacity:.2;transform:scale(.8)}40%{opacity:1;transform:scale(1)}}
+
+/* ═══ USER BADGE ═══ */
+.user-badge{
+  display:flex;align-items:center;gap:8px;
+  padding:5px 10px 5px 5px;
+  background:var(--bg3);border:1px solid var(--border);border-radius:20px;
+  cursor:pointer;transition:border .2s;
+}
+.user-badge:hover{border-color:var(--border2)}
+.user-avatar-small{
+  width:26px;height:26px;border-radius:50%;
+  background:linear-gradient(135deg,var(--accent),var(--steel));
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:11px;color:#000;
+}
+.user-name-small{font-size:11px;color:var(--text2);max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ═══ FIREBASE CONFIG BANNER ═══ */
+#config-banner{
+  position:fixed;top:0;left:0;right:0;z-index:8000;
+  background:linear-gradient(90deg,rgba(232,160,32,.15),rgba(232,160,32,.08));
+  border-bottom:1px solid rgba(232,160,32,.3);
+  padding:10px 20px;display:flex;align-items:center;gap:12px;
+  font-size:12px;color:var(--accent);
+}
+#config-banner.hidden{display:none}
+#config-banner strong{font-weight:700}
+
+/* ═══ MAIN SHELL ═══ */
+.shell{display:flex;min-height:100vh;position:relative;z-index:1}
+
+/* SIDEBAR */
+.sidebar{width:var(--sb);min-height:100vh;background:linear-gradient(180deg,#0b0e14 0%,#0f1318 100%);
+  border-right:1px solid var(--border);display:flex;flex-direction:column;
+  position:fixed;top:0;left:0;bottom:0;z-index:100;overflow-y:auto}
+.sidebar-brand{padding:30px 26px 24px;border-bottom:2px solid rgba(232,160,32,.2);
+  cursor:pointer;position:relative;overflow:hidden;transition:background .2s}
+.sidebar-brand:hover{background:rgba(232,160,32,.03)}
+.sidebar-brand::after{content:'';position:absolute;bottom:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,var(--accent),transparent);opacity:.5}
+.brand-name{font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:38px;
+  letter-spacing:6px;color:var(--accent);text-transform:uppercase;line-height:1;
+  text-shadow:0 0 50px rgba(232,160,32,.3)}
+.brand-divider{width:40px;height:2px;background:var(--accent);margin:8px 0;opacity:.4}
+.brand-sub{font-family:'Barlow Condensed',sans-serif;font-size:12px;letter-spacing:6px;
+  color:var(--text3);text-transform:uppercase}
+.brand-pill{display:inline-flex;align-items:center;gap:6px;margin-top:14px;
+  padding:5px 12px;background:rgba(232,160,32,.08);border:1px solid rgba(232,160,32,.2);
+  border-radius:4px;font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:2px;color:var(--accent)}
+.brand-pill::before{content:'';width:5px;height:5px;border-radius:50%;background:var(--green);animation:pulse 2s infinite}
+.brand-hint{font-size:9px;color:var(--text3);margin-top:8px;letter-spacing:.5px;opacity:.55}
+.nav-section{padding:16px 0 4px}
+.nav-label{font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:3px;
+  color:var(--text3);padding:0 26px 8px;text-transform:uppercase}
+.nav-item{display:flex;align-items:center;gap:13px;padding:11px 26px;cursor:pointer;
+  transition:all .2s;border-left:2px solid transparent;font-size:14px;color:var(--text2)}
+.nav-item:hover{background:var(--bg3);color:var(--text)}
+.nav-item.active{background:rgba(232,160,32,.08);border-left-color:var(--accent);color:var(--accent)}
+.nav-icon{width:22px;height:22px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.nav-item svg{transition:transform .2s}
+.nav-item:hover svg{transform:scale(1.1)}
+.nav-item.active svg{filter:drop-shadow(0 0 4px var(--accent))}
+.sidebar-footer{margin-top:auto;padding:16px 26px;border-top:1px solid var(--border)}
+.sys-status{font-size:11px;color:var(--text3)}
+.status-dot{width:7px;height:7px;border-radius:50%;background:var(--green);display:inline-block;margin-right:6px;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+@keyframes alertPulse{0%,100%{box-shadow:0 0 0 0 rgba(224,80,80,.5)}50%{box-shadow:0 0 0 6px rgba(224,80,80,0)}}
+
+/* DASH NAV CARDS */
+.dash-nav-card{background:var(--bg2);border:1px solid var(--border);border-radius:10px;
+  padding:22px 20px 18px;cursor:pointer;transition:all .25s;
+  display:flex;flex-direction:column;gap:10px;position:relative;overflow:hidden}
+.dash-nav-card:hover{background:var(--bg3);border-color:var(--border2);transform:translateY(-2px);box-shadow:0 8px 28px rgba(0,0,0,.3)}
+.dash-nav-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--accent),transparent);opacity:0;transition:opacity .25s}
+.dash-nav-card:hover::before{opacity:.6}
+.dash-nav-icon{width:64px;height:64px;border-radius:12px;border:1px solid;display:flex;align-items:center;justify-content:center;margin-bottom:2px}
+.dash-nav-title{font-family:'Barlow Condensed',sans-serif;font-size:20px;font-weight:700;letter-spacing:.5px;color:var(--text);line-height:1.15}
+.dash-nav-sub{font-size:11px;color:var(--text3);line-height:1.4}
+.dash-nav-arrow{font-size:16px;color:var(--border2);position:absolute;bottom:16px;right:18px;transition:all .25s}
+.dash-nav-card:hover .dash-nav-arrow{color:var(--accent);right:14px}
+
+/* MAIN */
+.main{margin-left:var(--sb);flex:1;padding:24px 28px}
+
+/* TOPBAR */
+.topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px}
+.topbar-left{display:flex;align-items:center;gap:14px}
+.btn-home{display:inline-flex;align-items:center;gap:7px;padding:7px 14px;border-radius:4px;
+  border:1px solid var(--border);background:var(--bg3);color:var(--text2);font-size:12px;
+  font-weight:600;cursor:pointer;transition:all .2s}
+.btn-home:hover{border-color:var(--accent);color:var(--accent);background:rgba(232,160,32,.06)}
+.page-title{font-family:'Barlow Condensed',sans-serif;font-size:28px;font-weight:700;letter-spacing:1px}
+.page-title span{color:var(--accent)}
+.topbar-right{display:flex;gap:10px;align-items:center}
+.badge{background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:5px 12px;
+  font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text2)}
+.badge.live{border-color:var(--green);color:var(--green)}
+.save-indicator{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--green);
+  opacity:0;transition:opacity .4s;letter-spacing:1px}
+.save-indicator.show{opacity:1}
+
+/* SCREENS */
+.screen{display:none}.screen.active{display:block}
+
+/* CARDS / GRIDS */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:6px;padding:20px}
+.card-title{font-family:'Barlow Condensed',sans-serif;font-size:12px;letter-spacing:2px;
+  text-transform:uppercase;color:var(--text3);margin-bottom:14px}
+.card-title-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.card-title-row .card-title{margin-bottom:0}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:20px}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:20px}
+.section-row{display:flex;gap:16px;margin-bottom:20px}
+.section-row .card{flex:1}
+
+/* KPI */
+.kpi{background:var(--bg2);border:1px solid var(--border);border-radius:6px;padding:18px 20px;position:relative;overflow:hidden}
+.kpi::after{content:'';position:absolute;top:0;right:0;bottom:0;width:3px;background:var(--accent)}
+.kpi.steel::after{background:var(--steel)}.kpi.green::after{background:var(--green)}.kpi.red::after{background:var(--red)}
+.kpi-label{font-size:11px;color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px}
+.kpi-value{font-family:'Barlow Condensed',sans-serif;font-size:36px;font-weight:700;color:var(--text);line-height:1}
+.kpi-unit{font-size:14px;color:var(--text2);margin-left:4px}
+.kpi-trend{font-size:11px;margin-top:6px}
+.kpi-trend.up{color:var(--green)}.kpi-trend.down{color:var(--red)}.kpi-trend.neutral{color:var(--text3)}
+
+/* PIPELINE */
+.pipeline{display:flex;align-items:stretch;margin-bottom:20px;overflow-x:auto;padding-bottom:4px}
+.pipe-stage{flex:1;min-width:95px;background:var(--bg2);border:1px solid var(--border);border-right:none;
+  padding:12px 10px;position:relative;cursor:pointer;transition:background .2s}
+.pipe-stage:first-child{border-radius:6px 0 0 6px}.pipe-stage:last-child{border-right:1px solid var(--border);border-radius:0 6px 6px 0}
+.pipe-stage:hover{background:var(--bg3)}
+.pipe-arrow{position:absolute;right:-10px;top:50%;transform:translateY(-50%);width:20px;height:20px;
+  z-index:2;color:var(--border2);font-size:18px;line-height:20px;text-align:center}
+.pipe-icon{font-size:18px;margin-bottom:4px}
+.pipe-name{font-size:10px;font-weight:600;color:var(--text);line-height:1.2}
+.pipe-count{font-family:'Barlow Condensed',sans-serif;font-size:20px;font-weight:700;color:var(--accent);line-height:1;margin-top:4px}
+.pipe-unit{font-size:9px;color:var(--text3)}
+
+/* TABLE */
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead th{text-align:left;padding:10px 14px;font-family:'JetBrains Mono',monospace;font-size:10px;
+  letter-spacing:1.5px;text-transform:uppercase;color:var(--text3);border-bottom:1px solid var(--border);white-space:nowrap}
+tbody tr{border-bottom:1px solid rgba(42,53,64,.5);transition:background .15s}
+tbody tr:hover{background:var(--bg3)}
+tbody td{padding:10px 14px;color:var(--text2);vertical-align:middle}
+tbody td:first-child{color:var(--text);font-weight:500}
+
+/* STATUS */
+.status{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:3px;font-size:10px;font-weight:600;letter-spacing:.5px}
+.status.ok{background:rgba(61,186,110,.12);color:var(--green)}
+.status.progress{background:rgba(74,158,187,.12);color:var(--steel)}
+.status.warn{background:rgba(232,192,48,.12);color:var(--yellow)}
+.status.stop{background:rgba(224,80,80,.12);color:var(--red)}
+.status.idle{background:rgba(122,154,170,.1);color:var(--text2)}
+
+/* BUTTONS */
+.btn{padding:8px 16px;border-radius:4px;border:none;cursor:pointer;font-family:'Barlow',sans-serif;font-size:13px;font-weight:600;transition:all .2s;display:inline-flex;align-items:center;gap:7px}
+.btn-accent{background:var(--accent);color:#000}.btn-accent:hover{background:var(--accent2)}
+.btn-outline{background:transparent;color:var(--text2);border:1px solid var(--border)}.btn-outline:hover{border-color:var(--border2);color:var(--text)}
+.btn-danger{background:transparent;color:var(--red);border:1px solid rgba(224,80,80,.3)}.btn-danger:hover{background:rgba(224,80,80,.08)}
+.btn-sm{padding:5px 10px;font-size:11px}.btn-xs{padding:3px 8px;font-size:10px}
+.stage-nav{display:flex}
+.btn-stage-back{padding:4px 9px;border-radius:4px 0 0 4px;border:1px solid var(--border);background:transparent;color:var(--text3);cursor:pointer;font-size:12px;transition:all .2s}
+.btn-stage-fwd{padding:4px 9px;border-radius:0 4px 4px 0;border:1px solid var(--border);border-left:none;background:transparent;color:var(--steel);cursor:pointer;font-size:12px;transition:all .2s}
+.btn-stage-back:hover:not(:disabled){border-color:var(--yellow);color:var(--yellow);background:rgba(232,192,48,.07)}
+.btn-stage-fwd:hover:not(:disabled){border-color:var(--steel);color:var(--steel2);background:rgba(74,158,187,.07)}
+.btn-stage-back:disabled,.btn-stage-fwd:disabled{opacity:.25;cursor:not-allowed}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(5,8,12,.85);display:none;align-items:center;justify-content:center;z-index:1000;backdrop-filter:blur(3px)}
+.modal-overlay.open{display:flex}
+.modal{background:var(--bg2);border:1px solid var(--border2);border-radius:8px;padding:28px;width:500px;max-width:95vw;box-shadow:0 24px 80px rgba(0,0,0,.6);max-height:90vh;overflow-y:auto}
+.modal-title{font-family:'Barlow Condensed',sans-serif;font-size:20px;font-weight:700;letter-spacing:1px;margin-bottom:20px;color:var(--text);border-bottom:1px solid var(--border);padding-bottom:14px}
+.modal-title span{color:var(--accent)}
+.form-row{margin-bottom:14px}
+.form-label{font-size:11px;color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin-bottom:6px;display:block}
+.form-input{width:100%;padding:9px 12px;background:var(--bg3);border:1px solid var(--border);border-radius:4px;color:var(--text);font-family:'Barlow',sans-serif;font-size:13px;outline:none;transition:border .2s}
+.form-input:focus{border-color:var(--accent)}
+.form-select{width:100%;padding:9px 12px;background:var(--bg3);border:1px solid var(--border);border-radius:4px;color:var(--text);font-family:'Barlow',sans-serif;font-size:13px;outline:none;appearance:none;cursor:pointer}
+.form-select:focus{border-color:var(--accent)}
+.form-row-2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
+
+/* MH ROWS */
+.mh-row{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--border)}
+.mh-row:last-child{border:none}
+.mh-name{font-size:13px;color:var(--text);width:130px;flex-shrink:0}
+.mh-dept{font-size:11px;color:var(--text3);width:90px;flex-shrink:0}
+.mh-bar-wrap{flex:1;height:8px;background:var(--bg4);border-radius:4px;overflow:hidden}
+.mh-bar{height:100%;border-radius:4px;background:linear-gradient(90deg,var(--steel),var(--steel2))}
+.mh-val{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--text);width:55px;text-align:right;flex-shrink:0}
+
+/* SETOR BALANCING */
+.bal-setor{background:var(--bg3);border:1px solid var(--border);border-radius:7px;padding:16px 18px;margin-bottom:12px;transition:border .2s}
+.bal-setor:hover{border-color:var(--border2)}
+.bal-setor-head{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px}
+.bal-setor-name{font-size:15px;font-weight:600;color:var(--text)}
+.bal-setor-meta{font-size:11px;color:var(--text3);margin-top:3px}
+.bal-bar-wrap{flex:1;height:9px;background:var(--bg4);border-radius:5px;overflow:hidden}
+.bal-bar{height:100%;border-radius:5px;transition:width .7s ease}
+.bal-metric-row{display:flex;align-items:center;gap:10px;margin-bottom:7px}
+.bal-metric-label{font-size:11px;color:var(--text3);width:125px;flex-shrink:0}
+.bal-metric-val{font-family:'JetBrains Mono',monospace;font-size:11px;width:65px;text-align:right;flex-shrink:0}
+
+/* TRACEABILITY */
+.trace-timeline{position:relative;padding-left:28px}
+.trace-timeline::before{content:'';position:absolute;left:8px;top:0;bottom:0;width:2px;background:linear-gradient(to bottom,var(--accent),var(--border))}
+.trace-step{position:relative;margin-bottom:13px;background:var(--bg3);border:1px solid var(--border);border-radius:5px;padding:11px 16px}
+.trace-step::before{content:'';position:absolute;left:-24px;top:50%;transform:translateY(-50%);width:12px;height:12px;border-radius:50%;background:var(--bg);border:2px solid var(--border2)}
+.trace-step.done::before{background:var(--green);border-color:var(--green)}
+.trace-step.active::before{background:var(--accent);border-color:var(--accent);animation:pulse 1.5s infinite}
+.trace-step-head{display:flex;align-items:center;justify-content:space-between}
+.trace-step-name{font-size:13px;font-weight:600;color:var(--text)}
+.trace-step-time{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text3)}
+.trace-step-detail{font-size:11px;color:var(--text3);margin-top:4px}
+.trace-step-op{font-size:11px;color:var(--steel2);margin-top:3px}
+
+/* MISC */
+.toolbar{display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+.search-box{padding:7px 12px;background:var(--bg3);border:1px solid var(--border);border-radius:4px;color:var(--text);font-size:13px;outline:none;width:220px;font-family:'Barlow',sans-serif}
+.search-box:focus{border-color:var(--steel)}
+.collab-item{display:flex;align-items:center;gap:14px;padding:12px;background:var(--bg3);border:1px solid var(--border);border-radius:5px;margin-bottom:8px;transition:border .2s}
+.collab-item:hover{border-color:var(--border2)}
+.avatar{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,var(--steel),var(--accent));display:flex;align-items:center;justify-content:center;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:15px;color:#000;flex-shrink:0}
+.collab-info{flex:1}
+.collab-name{font-size:13px;font-weight:600;color:var(--text)}
+.collab-role{font-size:11px;color:var(--text3);margin-top:2px}
+.collab-dept{font-size:11px;color:var(--steel);margin-top:1px}
+::-webkit-scrollbar{width:5px;height:5px}::-webkit-scrollbar-track{background:var(--bg2)}::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+.tag{display:inline-block;padding:2px 7px;border-radius:3px;font-size:10px;font-weight:600;letter-spacing:.5px;background:rgba(74,158,187,.12);color:var(--steel)}
+.tag.orange{background:rgba(232,160,32,.12);color:var(--accent)}
+.divider{border:none;border-top:1px solid var(--border);margin:16px 0}
+.empty-state{text-align:center;padding:40px;color:var(--text3);font-size:13px}
+.empty-icon{font-size:32px;margin-bottom:8px}
+@media(max-width:960px){
+  :root{--sb:70px}
+  .brand-sub,.brand-pill,.brand-hint,.brand-divider,.nav-label,.nav-item span{display:none}
+  .brand-name{font-size:18px;letter-spacing:2px}
+  .sidebar-brand{padding:16px 10px;text-align:center}
+  .nav-item{padding:12px;justify-content:center}
+  .grid-4{grid-template-columns:repeat(2,1fr)}.grid-3{grid-template-columns:1fr 1fr}
+  .section-row{flex-direction:column}
+}
+</style>
+</head>
+<body>
+
+<!-- ══ LOADING ══ -->
+<div id="app-loading">
+  <div class="loading-brand">SEVEN STEEL</div>
+  <div class="loading-dots">
+    <div class="loading-dot"></div>
+    <div class="loading-dot"></div>
+    <div class="loading-dot"></div>
+  </div>
+  <div style="font-size:11px;color:var(--text3);letter-spacing:2px;text-transform:uppercase;margin-top:4px">Conectando ao servidor...</div>
+</div>
+
+<!-- ══ LOGIN ══ -->
+<div id="login-screen" class="hidden">
+  <div class="login-box">
+    <div class="login-brand">SEVEN STEEL</div>
+    <div class="login-brand-sub">MES System · v3.0</div>
+    <div class="login-title">Acesso ao Sistema</div>
+    <div class="login-sub">Entre com seu e-mail e senha cadastrados</div>
+    <div class="login-field">
+      <label class="login-label">E-mail</label>
+      <input class="login-input" id="login-email" type="email" placeholder="usuario@sevensteel.com.br" autocomplete="email">
+    </div>
+    <div class="login-field">
+      <label class="login-label">Senha</label>
+      <input class="login-input" id="login-senha" type="password" placeholder="••••••••" autocomplete="current-password" onkeydown="if(event.key==='Enter')fazerLogin()">
+    </div>
+    <button class="btn-login" id="btn-login-submit" onclick="fazerLogin()">Entrar no Sistema</button>
+    <div class="login-error" id="login-error"></div>
+    <div class="login-footer">
+      🔒 Acesso restrito · Seven Steel Siderurgia &amp; Metalurgia<br>
+      <span style="margin-top:4px;display:block">Problemas de acesso? Fale com o administrador.</span>
+    </div>
+  </div>
+</div>
+
+<!-- ══ APP SHELL ══ -->
+<div class="shell" id="app-shell" style="display:none">
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-brand" onclick="goTo('dashboard')" title="Voltar ao Dashboard">
+    <div class="brand-name">SEVEN STEEL</div>
+    <div class="brand-divider"></div>
+    <div class="brand-sub">Siderurgia &amp; Metalurgia</div>
+    <div class="brand-pill">MES SYSTEM · v3.0</div>
+    <div class="brand-hint">▲ clique para voltar ao início</div>
+  </div>
+  <nav>
+    <div class="nav-section">
+      <div class="nav-label">Principal</div>
+      <div class="nav-item active" onclick="goTo('dashboard')">
+        <span class="nav-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span>
+        <span>Início</span>
+      </div>
+      <div class="nav-item" onclick="goTo('producao')">
+        <span class="nav-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 20h20M6 20V10l6-7 6 7v10"/><path d="M10 20v-5h4v5"/></svg></span>
+        <span>Produção</span>
+      </div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Projetos</div>
+      <div class="nav-item" onclick="goTo('projetos')">
+        <span class="nav-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></span>
+        <span>Projetos</span>
+      </div>
+      <div class="nav-item" onclick="goTo('rastreabilidade')">
+        <span class="nav-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span>
+        <span>Rastreabilidade</span>
+      </div>
+      <div class="nav-item" onclick="goTo('pipeline')">
+        <span class="nav-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></span>
+        <span>Fluxo Produtivo</span>
+      </div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Gestão</div>
+      <div class="nav-item" onclick="goTo('setores')">
+        <span class="nav-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/><line x1="12" y1="12" x2="12" y2="17"/><line x1="9.5" y1="14.5" x2="14.5" y2="14.5"/></svg></span>
+        <span>Setores</span>
+      </div>
+      <div class="nav-item" onclick="goTo('colaboradores')">
+        <span class="nav-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+        <span>Colaboradores</span>
+      </div>
+      <div class="nav-item" onclick="goTo('responsaveis')">
+        <span class="nav-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg></span>
+        <span>Responsáveis</span>
+      </div>
+    </div>
+    <div class="nav-section" id="admin-nav-section" style="display:none">
+      <div class="nav-label">Admin</div>
+      <div class="nav-item" onclick="goTo('usuarios')">
+        <span class="nav-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+        <span>Usuários</span>
+      </div>
+    </div>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="sys-status"><span class="status-dot"></span>Firebase Online</div>
+    <div id="sidebar-user" style="margin-top:8px;font-size:10px;color:var(--text3)"></div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+  <div class="topbar">
+    <div class="topbar-left">
+      <button class="btn-home" onclick="goTo('dashboard')">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        Início
+      </button>
+      <div id="pageTitle" class="page-title">Dashboard <span>/ Visão Geral</span></div>
+    </div>
+    <div class="topbar-right">
+      <span class="save-indicator" id="saveInd">✓ Salvo</span>
+      <div class="badge live">● AO VIVO</div>
+      <div class="badge" id="clockBadge">--:--:--</div>
+      <div class="user-badge" onclick="fazerLogout()" title="Clique para sair">
+        <div class="user-avatar-small" id="topbar-avatar">?</div>
+        <span class="user-name-small" id="topbar-username">Carregando...</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCREENS -->
+  <div id="screen-dashboard" class="screen active">
+    <div class="grid-3" style="margin-bottom:24px">
+      <div class="kpi green">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px">
+          <div style="width:40px;height:40px;border-radius:8px;background:rgba(61,186,110,.12);border:1px solid rgba(61,186,110,.25);display:flex;align-items:center;justify-content:center;flex-shrink:0">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="12" x2="12" y2="18"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+          </div>
+          <div class="kpi-label" style="margin-bottom:0">Projetos Ativos</div>
+        </div>
+        <div class="kpi-value" id="dash-proj-count">0</div>
+        <div class="kpi-trend neutral">em execução</div>
+      </div>
+      <div class="kpi steel">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px">
+          <div style="width:40px;height:40px;border-radius:8px;background:rgba(74,158,187,.12);border:1px solid rgba(74,158,187,.25);display:flex;align-items:center;justify-content:center;flex-shrink:0">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--steel)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          </div>
+          <div class="kpi-label" style="margin-bottom:0">Colaboradores</div>
+        </div>
+        <div class="kpi-value" id="dash-colab-count">0</div>
+        <div class="kpi-trend neutral">cadastrados</div>
+      </div>
+      <div class="kpi red">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px">
+          <div style="width:40px;height:40px;border-radius:8px;background:rgba(224,80,80,.12);border:1px solid rgba(224,80,80,.25);display:flex;align-items:center;justify-content:center;flex-shrink:0">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          </div>
+          <div class="kpi-label" style="margin-bottom:0">Paradas não plan.</div>
+        </div>
+        <div class="kpi-value" id="dash-paradas-val">0<span class="kpi-unit">h</span></div>
+        <div class="kpi-trend neutral" id="dash-paradas-trend">semana atual</div>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:24px">
+      <div class="dash-nav-card" onclick="goTo('producao')">
+        <div class="dash-nav-icon" style="background:linear-gradient(135deg,rgba(74,158,187,.18),rgba(74,158,187,.06));border-color:rgba(74,158,187,.3)"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="var(--steel)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 20h20M6 20V10l6-7 6 7v10"/><path d="M10 20v-5h4v5"/></svg></div>
+        <div class="dash-nav-title">Acompanhamento<br>de Produção</div>
+        <div class="dash-nav-sub">Setores · Etapas · Projetos em desenvolvimento</div>
+        <div class="dash-nav-arrow">→</div>
+      </div>
+      <div class="dash-nav-card" onclick="goTo('projetos')">
+        <div class="dash-nav-icon" style="background:linear-gradient(135deg,rgba(232,160,32,.18),rgba(232,160,32,.06));border-color:rgba(232,160,32,.3)"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></div>
+        <div class="dash-nav-title">Gestão de<br>Projetos</div>
+        <div class="dash-nav-sub">Criar · Avançar etapas · Rastrear</div>
+        <div class="dash-nav-arrow">→</div>
+      </div>
+      <div class="dash-nav-card" onclick="goTo('colaboradores')">
+        <div class="dash-nav-icon" style="background:linear-gradient(135deg,rgba(61,186,110,.14),rgba(61,186,110,.04));border-color:rgba(61,186,110,.25)"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/><line x1="12" y1="12" x2="12" y2="17"/><line x1="9.5" y1="14.5" x2="14.5" y2="14.5"/></svg></div>
+        <div class="dash-nav-title">Equipe &amp;<br>Setores</div>
+        <div class="dash-nav-sub">Colaboradores · Responsáveis · Setores</div>
+        <div class="dash-nav-arrow">→</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title-row"><span class="card-title">Últimos Projetos</span><button class="btn btn-outline btn-sm" onclick="goTo('projetos')">Ver todos →</button></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Código</th><th>Nome</th><th>Etapa Atual</th><th>Status</th><th>Prazo</th></tr></thead>
+        <tbody id="dash-proj-table"></tbody>
+      </table></div>
+    </div>
+  </div>
+
+  <div id="screen-producao" class="screen">
+    <div class="card" style="margin-bottom:20px"><div class="card-title-row"><span class="card-title">Fluxo de Chapas em Processo</span><button class="btn btn-outline btn-sm" onclick="goTo('pipeline')">Fluxo completo →</button></div><div class="pipeline" id="prod-pipeline"></div></div>
+    <div class="section-row" style="margin-bottom:20px">
+      <div class="card" style="flex:1;min-width:0"><div class="card-title-row"><span class="card-title">Setores — Status Atual</span><button class="btn btn-outline btn-sm" onclick="goTo('setores')">Gerenciar →</button></div><div id="prod-setores-list"></div></div>
+      <div class="card" style="flex:1.4;min-width:0"><div class="card-title-row"><span class="card-title">Projetos em Desenvolvimento</span><button class="btn btn-outline btn-sm" onclick="goTo('projetos')">Todos →</button></div><div id="prod-proj-list"></div></div>
+    </div>
+    <div class="card"><div class="card-title">Distribuição por Etapa do Processo</div><div id="prod-etapas-bars"></div></div>
+  </div>
+
+  <div id="screen-projetos" class="screen">
+    <div class="toolbar">
+      <input class="search-box" id="proj-search" type="text" placeholder="🔍  Buscar projeto..." oninput="renderProjetos()">
+      <button class="btn btn-accent" onclick="openModal('modal-proj')">＋ Novo Projeto</button>
+    </div>
+    <div class="card"><div class="table-wrap"><table>
+      <thead><tr><th>Código</th><th>Nome</th><th>Material</th><th>Chapas</th><th>Etapa Atual</th><th>Responsável</th><th>Status</th><th>Prazo</th><th>Ações</th></tr></thead>
+      <tbody id="proj-table"></tbody>
+    </table></div></div>
+  </div>
+
+  <div id="screen-rastreabilidade" class="screen">
+    <div class="toolbar"><input class="search-box" id="trace-search" type="text" placeholder="🔍  Código ou nome do projeto..." oninput="renderTrace()"></div>
+    <div id="trace-content"><div class="empty-state"><div class="empty-icon">◌</div>Digite o código de um projeto para ver a rastreabilidade completa</div></div>
+  </div>
+
+  <div id="screen-pipeline" class="screen">
+    <div class="grid-4" style="margin-bottom:20px">
+      <div class="kpi green"><div class="kpi-label">Em Conferência</div><div class="kpi-value" id="pipe-conf">0</div><div class="kpi-trend neutral">projetos</div></div>
+      <div class="kpi"><div class="kpi-label">No Laser</div><div class="kpi-value" id="pipe-laser">0</div><div class="kpi-trend neutral">projetos</div></div>
+      <div class="kpi steel"><div class="kpi-label">Na Dobradeira</div><div class="kpi-value" id="pipe-dobra">0</div><div class="kpi-trend neutral">projetos</div></div>
+      <div class="kpi red"><div class="kpi-label">Solda / Embalagem</div><div class="kpi-value" id="pipe-final">0</div><div class="kpi-trend neutral">projetos</div></div>
+    </div>
+    <div class="card" style="margin-bottom:20px"><div class="card-title">Fluxo de Transformação de Chapas</div><div class="pipeline" id="full-pipeline"></div></div>
+    <div class="card"><div class="card-title">Projetos por Etapa</div><div class="table-wrap"><table><thead><tr><th>Código</th><th>Projeto</th><th>Etapa</th><th>Prazo</th><th>Operador</th><th>Status</th></tr></thead><tbody id="pipe-detail-table"></tbody></table></div></div>
+  </div>
+
+  <div id="screen-setores" class="screen">
+    <div class="toolbar"><button class="btn btn-accent" onclick="openModal('modal-setor')">＋ Novo Setor</button><span style="font-size:12px;color:var(--text3)">Configure capacidade e monitore o balanceamento de cada setor produtivo</span></div>
+    <div class="grid-4" style="margin-bottom:20px">
+      <div class="kpi green"><div class="kpi-label">Setores Balanceados</div><div class="kpi-value" id="bal-ok">0</div></div>
+      <div class="kpi red"><div class="kpi-label">Sobrecarga</div><div class="kpi-value" id="bal-over">0</div></div>
+      <div class="kpi steel"><div class="kpi-label">Ociosos</div><div class="kpi-value" id="bal-under">0</div></div>
+      <div class="kpi"><div class="kpi-label">Total de Setores</div><div class="kpi-value" id="bal-total">0</div></div>
+    </div>
+    <div id="setores-list"></div>
+  </div>
+
+  <div id="screen-colaboradores" class="screen">
+    <div class="toolbar">
+      <input class="search-box" id="colab-search" type="text" placeholder="🔍  Buscar colaborador..." oninput="renderColabs()">
+      <button class="btn btn-accent" onclick="openModal('modal-colab')">＋ Novo Colaborador</button>
+    </div>
+    <div id="colab-grid"></div>
+  </div>
+
+  <div id="screen-responsaveis" class="screen">
+    <div class="toolbar">
+      <button class="btn btn-accent" onclick="openModal('modal-resp')">＋ Novo Responsável</button>
+      <span style="font-size:12px;color:var(--text3)">Aparecem no campo de atribuição dos projetos.</span>
+      <button class="btn btn-outline btn-sm" style="margin-left:auto;color:var(--red);border-color:rgba(224,80,80,.3)" onclick="resetResponsaveis()">🗑 Limpar todos</button>
+    </div>
+    <div id="resp-grid"></div>
+  </div>
+
+  <!-- ADMIN: Gerenciar Usuários -->
+  <div id="screen-usuarios" class="screen">
+    <div class="toolbar">
+      <button class="btn btn-accent" onclick="openModal('modal-novo-usuario')">＋ Novo Usuário</button>
+      <span style="font-size:12px;color:var(--text3)">Gerencie até 6 usuários do sistema. O primeiro usuário criado é o administrador.</span>
+    </div>
+    <div id="usuarios-grid"></div>
+  </div>
+
+</main>
+</div>
+
+<!-- MODALS -->
+<div class="modal-overlay" id="modal-setor">
+  <div class="modal"><div class="modal-title">▦ <span>Cadastrar Setor</span></div>
+    <div class="form-row"><label class="form-label">Nome do Setor</label><input class="form-input" id="st-nome" placeholder="ex: Corte Laser"></div>
+    <div class="form-row-2">
+      <div><label class="form-label">Colaboradores Atuais</label><input class="form-input" id="st-atual" type="number" placeholder="0" min="0"></div>
+      <div><label class="form-label">Capacidade Ideal</label><input class="form-input" id="st-meta" type="number" placeholder="0" min="1"></div>
+    </div>
+    <div class="form-row-2">
+      <div><label class="form-label">H×H Realizadas</label><input class="form-input" id="st-hh" type="number" placeholder="0" min="0"></div>
+      <div><label class="form-label">H×H Meta (semana)</label><input class="form-input" id="st-hhmax" type="number" placeholder="0" min="1"></div>
+    </div>
+    <div class="modal-actions"><button class="btn btn-outline" onclick="closeModal('modal-setor')">Cancelar</button><button class="btn btn-accent" onclick="addSetor()">Salvar Setor</button></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-setor-edit">
+  <div class="modal"><div class="modal-title">▦ <span>Editar Setor</span></div>
+    <input type="hidden" id="st-edit-id">
+    <div class="form-row"><label class="form-label">Nome do Setor</label><input class="form-input" id="st-edit-nome"></div>
+    <div class="form-row-2">
+      <div><label class="form-label">Colaboradores Atuais</label><input class="form-input" id="st-edit-atual" type="number" min="0"></div>
+      <div><label class="form-label">Capacidade Ideal</label><input class="form-input" id="st-edit-meta" type="number" min="1"></div>
+    </div>
+    <div class="form-row-2">
+      <div><label class="form-label">H×H Realizadas</label><input class="form-input" id="st-edit-hh" type="number" min="0"></div>
+      <div><label class="form-label">H×H Meta</label><input class="form-input" id="st-edit-hhmax" type="number" min="1"></div>
+    </div>
+    <div class="modal-actions"><button class="btn btn-outline" onclick="closeModal('modal-setor-edit')">Cancelar</button><button class="btn btn-accent" onclick="saveSetorEdit()">Atualizar</button></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-proj">
+  <div class="modal"><div class="modal-title">◧ <span>Novo Projeto</span> — Seven Steel</div>
+    <div class="form-row"><label class="form-label">Código</label><input class="form-input" id="pj-cod" placeholder="ex: SS-2024-007"></div>
+    <div class="form-row"><label class="form-label">Nome do Projeto</label><input class="form-input" id="pj-nome" placeholder="Descrição da peça ou conjunto"></div>
+    <div class="form-row-2">
+      <div><label class="form-label">Material / Chapa</label><input class="form-input" id="pj-mat" placeholder="ex: ASTM A36 3mm"></div>
+      <div><label class="form-label">Qtd. Chapas</label><input class="form-input" id="pj-qtd" type="number" placeholder="0" min="1"></div>
+    </div>
+    <div class="form-row"><label class="form-label">Responsável</label><select class="form-select" id="pj-resp"></select></div>
+    <div class="form-row"><label class="form-label">Prazo de Entrega</label><input class="form-input" id="pj-prazo" type="date"></div>
+    <div class="form-row">
+      <label class="form-label">Etapas do Processo</label>
+      <div id="pj-etapas-sel" style="background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:10px 14px;max-height:200px;overflow-y:auto;display:grid;grid-template-columns:1fr 1fr;gap:2px"></div>
+    </div>
+    <div class="modal-actions"><button class="btn btn-outline" onclick="closeModal('modal-proj')">Cancelar</button><button class="btn btn-accent" onclick="addProjeto()">Criar Projeto</button></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-colab">
+  <div class="modal"><div class="modal-title">◐ <span>Novo Colaborador</span></div>
+    <div class="form-row"><label class="form-label">Nome Completo</label><input class="form-input" id="cl-nome" placeholder="Nome do colaborador"></div>
+    <div class="form-row-2">
+      <div><label class="form-label">Cargo / Função</label><input class="form-input" id="cl-cargo" placeholder="ex: Operador Laser"></div>
+      <div><label class="form-label">Matrícula</label><input class="form-input" id="cl-mat" placeholder="ex: SS-0042"></div>
+    </div>
+    <div class="form-row"><label class="form-label">Setor</label><select class="form-select" id="cl-setor"></select></div>
+    <div class="form-row"><label class="form-label">Turno</label><select class="form-select" id="cl-turno">
+      <option>1º Turno (06h–14h)</option><option>2º Turno (14h–22h)</option><option>3º Turno (22h–06h)</option><option>Administrativo</option>
+    </select></div>
+    <div class="modal-actions"><button class="btn btn-outline" onclick="closeModal('modal-colab')">Cancelar</button><button class="btn btn-accent" onclick="addColab()">Cadastrar</button></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-resp">
+  <div class="modal"><div class="modal-title">⊕ <span>Novo Responsável</span></div>
+    <div class="form-row"><label class="form-label">Nome Completo</label><input class="form-input" id="rp-nome" placeholder="Nome do responsável"></div>
+    <div class="modal-actions"><button class="btn btn-outline" onclick="closeModal('modal-resp')">Cancelar</button><button class="btn btn-accent" onclick="addResp()">Cadastrar</button></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-edit-etapas">
+  <div class="modal"><div class="modal-title">⚙ <span>Editar Etapas</span></div>
+    <input type="hidden" id="ep-proj-id">
+    <div style="font-size:13px;color:var(--text2);margin-bottom:14px" id="ep-proj-titulo"></div>
+    <div class="form-row">
+      <label class="form-label">Etapas do Processo</label>
+      <div id="ep-etapas-sel" style="background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:10px 14px;max-height:240px;overflow-y:auto;display:grid;grid-template-columns:1fr 1fr;gap:2px"></div>
+    </div>
+    <div class="modal-actions"><button class="btn btn-outline" onclick="closeModal('modal-edit-etapas')">Cancelar</button><button class="btn btn-accent" onclick="saveEtapasEdit()">Salvar Etapas</button></div>
+  </div>
+</div>
+
+<!-- MODAL NOVO USUÁRIO (Admin) -->
+<div class="modal-overlay" id="modal-novo-usuario">
+  <div class="modal"><div class="modal-title">👤 <span>Novo Usuário</span></div>
+    <div style="background:rgba(74,158,187,.07);border:1px solid rgba(74,158,187,.2);border-radius:4px;padding:10px 14px;font-size:11px;color:var(--steel2);margin-bottom:16px">
+      ℹ️ O usuário receberá um e-mail de verificação do Firebase. Máximo de 6 usuários no plano gratuito.
+    </div>
+    <div class="form-row"><label class="form-label">Nome Completo</label><input class="form-input" id="nu-nome" placeholder="Nome do usuário"></div>
+    <div class="form-row"><label class="form-label">E-mail</label><input class="form-input" id="nu-email" type="email" placeholder="usuario@sevensteel.com.br"></div>
+    <div class="form-row"><label class="form-label">Senha Inicial</label><input class="form-input" id="nu-senha" type="password" placeholder="Mínimo 6 caracteres"></div>
+    <div class="form-row"><label class="form-label">Perfil</label>
+      <select class="form-select" id="nu-perfil">
+        <option value="operador">Operador — acesso padrão</option>
+        <option value="supervisor">Supervisor — pode editar projetos</option>
+        <option value="admin">Administrador — acesso total</option>
+      </select>
+    </div>
+    <div class="modal-actions"><button class="btn btn-outline" onclick="closeModal('modal-novo-usuario')">Cancelar</button><button class="btn btn-accent" onclick="criarUsuario()">Criar Usuário</button></div>
+  </div>
+</div>
+
+<!-- Firebase SDKs (modular v10) -->
+<script type="module">
+// ══ FIREBASE — mes-seven-steel ══
+const firebaseConfig = {
+  apiKey:            "AIzaSyBXu7Ac22rC3v3OpF_hPxdMGn5fZFgNB4k",
+  authDomain:        "mes-seven-steel.firebaseapp.com",
+  projectId:         "mes-seven-steel",
+  storageBucket:     "mes-seven-steel.firebasestorage.app",
+  messagingSenderId: "809152233805",
+  appId:             "1:809152233805:web:9b107b5da517aacf287704"
+};
+
+import { initializeApp }                              from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import { getAuth, signInWithEmailAndPassword,
+         signOut, onAuthStateChanged,
+         createUserWithEmailAndPassword,
+         updateProfile }                              from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import { getFirestore, collection, doc,
+         getDocs, getDoc, setDoc, addDoc,
+         updateDoc, deleteDoc, onSnapshot,
+         query, orderBy, serverTimestamp,
+         where }                                      from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+// ── INIT ────────────────────────────────────────────
+const app  = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db   = getFirestore(app);
+
+// ── CONSTANTES ──────────────────────────────────────
+const STAGES=[
+  {id:'conf',    label:'Conferência\nDesenhos',   icon:'📋'},
+  {id:'prog',    label:'Programação\nCNC',         icon:'💻'},
+  {id:'mrp',     label:'Separação\nMRP',           icon:'📦'},
+  {id:'laser',   label:'Corte\nLaser',             icon:'⚡'},
+  {id:'palete',  label:'Separação\nPaletes',       icon:'🗄️'},
+  {id:'seq',     label:'Sequenc.\nDobras',         icon:'⬔'},
+  {id:'dobra',   label:'Dobradeira\nCNC',          icon:'🔩'},
+  {id:'usin',    label:'Usinagem',                 icon:'⚙️'},
+  {id:'soldaC',  label:'Solda\nCarbono',           icon:'🔥'},
+  {id:'soldaI',  label:'Solda\nInox',              icon:'✨'},
+  {id:'acabC',   label:'Acabamento\nCarbono',      icon:'🔨'},
+  {id:'acabI',   label:'Acabamento\nInox',         icon:'🪩'},
+  {id:'pintura', label:'Pintura',                  icon:'🎨'},
+  {id:'embal',   label:'Embalagem',                icon:'📫'},
+];
+const STAGE_NAMES=STAGES.map(s=>s.label.replace('\n',' '));
+
+// ── ESTADO LOCAL (cache do Firestore) ───────────────
+let colaboradores=[], projetos=[], setores=[], responsaveis=[];
+let currentUser=null, currentUserProfile=null;
+let unsubscribes=[];
+
+// ── SEMANA ISO ───────────────────────────────────────
+function semanaKey(d){
+  const dt=d?new Date(d):new Date();
+  const jan4=new Date(dt.getFullYear(),0,4);
+  const w=Math.ceil(((dt-jan4)/86400000+jan4.getDay()+1)/7);
+  return`${dt.getFullYear()}-W${String(w).padStart(2,'0')}`;
+}
+
+// ── FIREBASE AUTH ────────────────────────────────────
+// Timeout de segurança: se Firebase demorar >5s, mostra login
+let authResolvido = false;
+setTimeout(()=>{
+  if(!authResolvido){
+    authResolvido = true;
+    mostrarLogin();
+  }
+}, 5000);
+
+onAuthStateChanged(auth, async user => {
+  if(authResolvido && !user) return; // já mostrou login pelo timeout
+  authResolvido = true;
+  if(user){
+    currentUser = user;
+    await loadUserProfile(user.uid);
+    iniciarApp();
+  } else {
+    pararListeners();
+    mostrarLogin();
+  }
+});
+
+async function loadUserProfile(uid){
+  try{
+    const snap = await getDoc(doc(db,'usuarios',uid));
+    currentUserProfile = snap.exists() ? snap.data() : {nome: currentUser.displayName||currentUser.email, perfil:'operador'};
+  }catch(e){ currentUserProfile = {nome: currentUser.email, perfil:'operador'}; }
+}
+
+window.fazerLogin = async function(){
+  const email = document.getElementById('login-email').value.trim();
+  const senha = document.getElementById('login-senha').value;
+  const btn = document.getElementById('btn-login-submit');
+  const errEl = document.getElementById('login-error');
+  errEl.classList.remove('show');
+  if(!email||!senha){ errEl.textContent='Preencha e-mail e senha.'; errEl.classList.add('show'); return; }
+
+  btn.disabled=true;
+  btn.innerHTML='<span class="login-spinner"></span>Entrando...';
+  try{
+    await signInWithEmailAndPassword(auth, email, senha);
+  }catch(e){
+    const msgs={
+      'auth/user-not-found':'Usuário não encontrado.',
+      'auth/wrong-password':'Senha incorreta.',
+      'auth/invalid-credential':'E-mail ou senha inválidos.',
+      'auth/too-many-requests':'Muitas tentativas. Tente novamente mais tarde.',
+      'auth/invalid-email':'E-mail inválido.',
+    };
+    errEl.textContent = msgs[e.code]||`Erro: ${e.message}`;
+    errEl.classList.add('show');
+    btn.disabled=false;
+    btn.innerHTML='Entrar no Sistema';
+  }
+};
+
+window.fazerLogout = async function(){
+  if(!confirm('Deseja sair do sistema?'))return;
+  pararListeners();
+  await signOut(auth);
+  colaboradores=[]; projetos=[]; setores=[]; responsaveis=[];
+  document.getElementById('app-shell').style.display='none';
+  mostrarLogin();
+};
+
+function mostrarLogin(){
+  document.getElementById('app-loading').classList.add('hidden');
+  document.getElementById('login-screen').classList.remove('hidden');
+  document.getElementById('login-email').value='';
+  document.getElementById('login-senha').value='';
+  document.getElementById('btn-login-submit').disabled=false;
+  document.getElementById('btn-login-submit').innerHTML='Entrar no Sistema';
+  document.getElementById('login-error').classList.remove('show');
+}
+
+// ── APP INIT ─────────────────────────────────────────
+function iniciarApp(){
+  document.getElementById('app-loading').classList.add('hidden');
+  document.getElementById('login-screen').classList.add('hidden');
+  document.getElementById('app-shell').style.display='flex';
+  atualizarBadgeUsuario();
+  iniciarListeners();
+  goTo('dashboard');
+  setInterval(()=>{
+    const el=document.getElementById('clockBadge');
+    if(el)el.textContent=new Date().toLocaleTimeString('pt-BR');
+  },1000);
+}
+
+function atualizarBadgeUsuario(){
+  const nome = currentUserProfile?.nome || currentUser?.email || '?';
+  const initials = nome.split(' ').slice(0,2).map(w=>w[0]).join('').toUpperCase();
+  const el = document.getElementById('topbar-avatar');
+  const nm = document.getElementById('topbar-username');
+  const sb = document.getElementById('sidebar-user');
+  if(el) el.textContent = initials;
+  if(nm) nm.textContent = nome.split(' ')[0];
+  if(sb) sb.textContent = `${nome} · ${currentUserProfile?.perfil||'operador'}`;
+  // Mostrar seção admin se for admin
+  const isAdmin = currentUserProfile?.perfil === 'admin';
+  const adminNav = document.getElementById('admin-nav-section');
+  if(adminNav) adminNav.style.display = isAdmin ? 'block' : 'none';
+}
+
+// ── FIRESTORE LISTENERS (tempo real) ────────────────
+function iniciarListeners(){
+  pararListeners();
+
+  const sub1 = onSnapshot(collection(db,'setores'), snap=>{
+    setores = snap.docs.map(d=>({...d.data(), _id:d.id}));
+    renderSetores(); renderColabs(); updateSetorSelects();
+  });
+
+  const sub2 = onSnapshot(query(collection(db,'projetos'),orderBy('criadoEm','desc')), snap=>{
+    projetos = snap.docs.map(d=>({...d.data(), _id:d.id}));
+    renderDashboard(); renderProjetos(); renderProducao();
+  });
+
+  const sub3 = onSnapshot(collection(db,'colaboradores'), snap=>{
+    colaboradores = snap.docs.map(d=>({...d.data(), _id:d.id}));
+    renderColabs(); renderDashboard();
+  });
+
+  const sub4 = onSnapshot(collection(db,'responsaveis'), snap=>{
+    responsaveis = snap.docs.map(d=>({...d.data(), _id:d.id}));
+    renderResponsaveis();
+  });
+
+  unsubscribes = [sub1,sub2,sub3,sub4];
+}
+
+function pararListeners(){
+  unsubscribes.forEach(u=>u&&u());
+  unsubscribes=[];
+}
+
+// ── PERSIST (Firestore ou localStorage demo) ─────────
+function flashSave(){
+  const e=document.getElementById('saveInd');
+  if(!e)return;
+  e.classList.add('show');
+  setTimeout(()=>e.classList.remove('show'),2000);
+}
+
+async function persistDoc(colecao, id, dados){
+  try{
+    if(id){
+      await setDoc(doc(db,colecao,String(id)), {...dados, updatedAt:serverTimestamp()}, {merge:true});
+    } else {
+      const ref = await addDoc(collection(db,colecao), {...dados, criadoEm:serverTimestamp()});
+      return ref.id;
+    }
+    flashSave();
+  }catch(e){ alert('Erro ao salvar: '+e.message); }
+}
+
+async function deleteFireDoc(colecao, id){
+  try{
+    await deleteDoc(doc(db,colecao,String(id)));
+    flashSave();
+  }catch(e){ alert('Erro ao remover: '+e.message); }
+}
+
+// ── NAVEGAÇÃO ────────────────────────────────────────
+window.goTo = function(screen){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  const el=document.getElementById('screen-'+screen);
+  if(!el)return;
+  el.classList.add('active');
+  const titles={
+    dashboard:['Início','/ Seven Steel MES'],
+    producao:['Produção','/ Acompanhamento'],
+    projetos:['Projetos','/ Gestão'],
+    rastreabilidade:['Rastreabilidade','/ Fluxo de Peças'],
+    pipeline:['Fluxo Produtivo','/ Etapas'],
+    setores:['Setores','/ Gestão'],
+    colaboradores:['Colaboradores','/ Gestão'],
+    responsaveis:['Responsáveis','/ Gestão'],
+    usuarios:['Usuários','/ Administração'],
+  };
+  const t=titles[screen]||[screen,''];
+  document.getElementById('pageTitle').innerHTML=`${t[0]} <span>${t[1]}</span>`;
+  document.querySelectorAll('.nav-item').forEach(n=>{if(n.getAttribute('onclick')?.includes(`'${screen}'`))n.classList.add('active')});
+  render(screen);
+};
+
+// ── RENDERS ──────────────────────────────────────────
+function render(s){
+  if(s==='dashboard')renderDashboard();
+  if(s==='producao')renderProducao();
+  if(s==='projetos')renderProjetos();
+  if(s==='rastreabilidade')renderTrace();
+  if(s==='pipeline')renderPipeline();
+  if(s==='setores')renderSetores();
+  if(s==='colaboradores')renderColabs();
+  if(s==='responsaveis')renderResponsaveis();
+  if(s==='usuarios')renderUsuarios();
+}
+
+function getPipeCounts(){
+  const c={};STAGES.forEach(s=>c[s.id]=0);
+  projetos.forEach(p=>{const i=STAGE_NAMES.findIndex(n=>n===p.etapa);if(i>=0)c[STAGES[i].id]++});
+  return c;
+}
+
+function renderPipeHTML(id){
+  const c=getPipeCounts(),el=document.getElementById(id);if(!el)return;
+  el.innerHTML=STAGES.map((s,i)=>`<div class="pipe-stage">
+    <div class="pipe-icon">${s.icon}</div>
+    <div class="pipe-name">${s.label.replace('\n','<br>')}</div>
+    <div class="pipe-count">${c[s.id]}</div>
+    <div class="pipe-unit">projetos</div>
+    ${i<STAGES.length-1?'<div class="pipe-arrow">›</div>':''}
+  </div>`).join('');
+}
+
+function balInfo(s){
+  const p=s.meta>0?s.atual/s.meta:0;
+  if(p>1.1)return{color:'var(--red)',label:'Sobrecarga',cls:'stop'};
+  if(p>=0.8)return{color:'var(--green)',label:'Balanceado',cls:'ok'};
+  if(p>=0.5)return{color:'var(--yellow)',label:'Atenção',cls:'warn'};
+  return{color:'var(--text3)',label:'Ocioso',cls:'idle'};
+}
+
+function renderDashboard(){
+  const pc=document.getElementById('dash-proj-count');
+  const cc=document.getElementById('dash-colab-count');
+  if(pc)pc.textContent=projetos.filter(p=>p.status==='progress'||p.status==='warn').length;
+  if(cc)cc.textContent=colaboradores.length;
+  const tbody=document.getElementById('dash-proj-table');
+  if(!tbody)return;
+  if(!projetos.length){
+    tbody.innerHTML='<tr><td colspan="5"><div class="empty-state" style="padding:20px"><div class="empty-icon">📋</div>Nenhum projeto cadastrado ainda</div></td></tr>';
+    return;
+  }
+  tbody.innerHTML=projetos.slice(0,6).map(p=>`<tr>
+    <td><span class="tag orange">${p.cod}</span></td>
+    <td>${p.nome}</td>
+    <td><span class="tag">${p.etapa||'—'}</span></td>
+    <td>${statusBadge(p.status)}</td>
+    <td>${fmt(p.prazo)}</td>
+  </tr>`).join('');
+}
+
+function renderProducao(){
+  renderPipeHTML('prod-pipeline');
+  const sl=document.getElementById('prod-setores-list');
+  if(!sl)return;
+  if(!setores.length){sl.innerHTML='<div class="empty-state" style="padding:20px">Nenhum setor cadastrado</div>';return;}
+  sl.innerHTML=setores.map(s=>{
+    const pct=Math.min(Math.round(s.atual/Math.max(s.meta,1)*100),130);
+    const{color,label,cls}=balInfo(s);
+    return`<div style="display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--border)">
+      <div style="width:10px;height:10px;border-radius:50%;background:${color};flex-shrink:0"></div>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:13px;color:var(--text);font-weight:500">${s.nome}</div>
+        <div style="height:4px;background:var(--bg4);border-radius:2px;margin-top:5px;overflow:hidden">
+          <div style="width:${Math.min(pct,100)}%;height:100%;background:${color};border-radius:2px"></div>
+        </div>
+      </div>
+      <span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:${color}">${s.atual}/${s.meta}</span>
+      <span class="status ${cls}" style="font-size:9px">${label}</span>
+    </div>`;
+  }).join('');
+
+  const pl=document.getElementById('prod-proj-list');
+  const ativos=projetos.filter(p=>p.status==='progress'||p.status==='warn'||p.status==='idle');
+  if(!ativos.length){pl.innerHTML='<div class="empty-state" style="padding:20px">Nenhum projeto em andamento</div>';}
+  else{
+    pl.innerHTML=ativos.map(p=>{
+      const etapas=p.etapas||STAGE_NAMES;
+      const idx=p.etapaIdx!=null?p.etapaIdx:0;
+      const pct=etapas.length>1?Math.round(idx/(etapas.length-1)*100):100;
+      const resp=(responsaveis.find(r=>r._id==p.respId||r.id==p.respId)||{nome:'—'}).nome;
+      return`<div style="padding:10px 0;border-bottom:1px solid var(--border)">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:5px">
+          <span class="tag orange" style="font-size:9px">${p.cod}</span>
+          <span style="font-size:13px;color:var(--text);font-weight:500;flex:1">${p.nome}</span>
+          ${statusBadge(p.status)}
+        </div>
+        <div style="font-size:11px;color:var(--text3);margin-bottom:5px">
+          Etapa: <span style="color:var(--text2)">${p.etapa||'—'}</span>
+          · Resp: <span style="color:var(--text2)">${resp}</span>
+          · Prazo: <span style="color:var(--text2)">${fmt(p.prazo)}</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <div style="flex:1;height:5px;background:var(--bg4);border-radius:3px;overflow:hidden">
+            <div style="width:${pct}%;height:100%;background:var(--accent);border-radius:3px"></div>
+          </div>
+          <span style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text3)">${pct}%</span>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  const counts=getPipeCounts();
+  const eb=document.getElementById('prod-etapas-bars');
+  const maxC=Math.max(...Object.values(counts),1);
+  if(eb) eb.innerHTML='<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px">'
+    +STAGES.map(s=>{
+      const c=counts[s.id]||0;
+      const pct=Math.round(c/maxC*100);
+      return`<div style="background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:12px 14px">
+        <div style="font-size:20px;margin-bottom:6px">${s.icon}</div>
+        <div style="font-size:11px;color:var(--text2);line-height:1.3;margin-bottom:8px">${s.label.replace('\n','<br>')}</div>
+        <div style="height:6px;background:var(--bg4);border-radius:3px;overflow:hidden;margin-bottom:5px">
+          <div style="width:${pct}%;height:100%;background:${c>0?'var(--accent)':'var(--bg4)'};border-radius:3px"></div>
+        </div>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:18px;font-weight:700;color:${c>0?'var(--accent)':'var(--text3)'}">${c}</div>
+        <div style="font-size:9px;color:var(--text3)">projeto${c!==1?'s':''}</div>
+      </div>`;
+    }).join('')+'</div>';
+}
+
+function renderProjetos(){
+  const q=(document.getElementById('proj-search')?.value||'').toLowerCase();
+  const f=projetos.filter(p=>(p.cod||'').toLowerCase().includes(q)||(p.nome||'').toLowerCase().includes(q)||(p.etapa||'').toLowerCase().includes(q));
+  const tb=document.getElementById('proj-table');
+  if(!tb)return;
+  if(!f.length){tb.innerHTML=`<tr><td colspan="9"><div class="empty-state"><div class="empty-icon">◧</div>Nenhum projeto encontrado</div></td></tr>`;return}
+  tb.innerHTML=f.map(p=>{
+    const etapas=p.etapas||STAGE_NAMES;
+    const idx=p.etapaIdx!=null?p.etapaIdx:etapas.indexOf(p.etapa);
+    const isFirst=idx<=0, isLast=idx>=etapas.length-1;
+    const progPct=etapas.length>1?Math.round(idx/(etapas.length-1)*100):100;
+    const respNome=(responsaveis.find(r=>r._id==p.respId||r.id==p.respId)||{nome:'—'}).nome;
+    const isParado=p.status==='stop';
+    const rowStyle=isParado?'background:rgba(224,80,80,.04)':'';
+    const alertBtn=isParado
+      ?`<button style="padding:3px 8px;border-radius:4px;border:1px solid var(--red);background:var(--red);color:#fff;cursor:pointer;font-size:11px;font-weight:700;animation:alertPulse 1.8s infinite" onclick="retornarProjeto('${p._id}')" title="Resolver parada">✓ Retomar</button>`
+      :`<button style="padding:3px 8px;border-radius:4px;border:1px solid rgba(224,80,80,.4);background:rgba(224,80,80,.1);color:var(--red);cursor:pointer;font-size:13px" onclick="setProjetoParado('${p._id}')" title="Parada não planejada">🚨</button>`;
+    const docId=p._id||p.id;
+    return`<tr style="${rowStyle}">
+      <td><span class="tag orange">${p.cod}</span></td><td>${p.nome}</td>
+      <td>${p.mat||'—'}</td><td>${p.qtd||'—'}</td>
+      <td>
+        <span class="tag">${p.etapa||'—'}</span>
+        <div style="display:flex;align-items:center;gap:6px;margin-top:4px">
+          <div style="flex:1;height:4px;background:var(--bg4);border-radius:2px;overflow:hidden">
+            <div style="width:${progPct}%;height:100%;background:${isParado?'var(--red)':'var(--accent)'};border-radius:2px"></div>
+          </div>
+          <span style="font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--text3)">${idx+1}/${etapas.length}</span>
+        </div>
+      </td>
+      <td>${respNome}</td>
+      <td>${statusBadge(p.status)}</td><td>${fmt(p.prazo)}</td>
+      <td><div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap">
+        ${alertBtn}
+        <div class="stage-nav">
+          <button class="btn-stage-back" onclick="backStage('${docId}')" ${isFirst||isParado?'disabled':''}>◀</button>
+          <button class="btn-stage-fwd"  onclick="advStage('${docId}')"  ${isLast||isParado?'disabled':''}>▶</button>
+        </div>
+        <button class="btn btn-outline btn-xs" onclick="editProjEtapas('${docId}')" title="Editar etapas">⚙</button>
+        <button class="btn btn-danger btn-sm" onclick="removeProj('${docId}')">✕</button>
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+
+function renderTrace(){
+  const q=(document.getElementById('trace-search')?.value||'').trim().toLowerCase();
+  const cont=document.getElementById('trace-content');
+  if(!cont)return;
+  if(!q){cont.innerHTML=`<div class="empty-state"><div class="empty-icon">◌</div>Digite o código do projeto para rastreabilidade</div>`;return}
+  const p=projetos.find(pj=>(pj.cod||'').toLowerCase().includes(q)||(pj.nome||'').toLowerCase().includes(q));
+  if(!p){cont.innerHTML=`<div class="empty-state"><div class="empty-icon">◌</div>Projeto não encontrado</div>`;return}
+  const etapas=p.etapas||STAGE_NAMES;
+  const ci=p.etapaIdx!=null?p.etapaIdx:etapas.indexOf(p.etapa);
+  const resp=(responsaveis.find(r=>r._id==p.respId||r.id==p.respId)||{nome:'—'}).nome;
+  const steps=etapas.map((ename,i)=>{
+    const stg=STAGES.find(s=>s.label.replace('\n',' ')===ename)||{icon:'◈'};
+    const cls=i<ci?'done':i===ci?'active':'pending';
+    const time=i<ci?'Concluído':i===ci?'Em andamento':'Aguardando';
+    return`<div class="trace-step ${cls}">
+      <div class="trace-step-head"><div class="trace-step-name">${stg.icon} ${ename}</div><div class="trace-step-time">${time}</div></div>
+      <div class="trace-step-detail">${p.mat||''} · ${p.qtd||''} chapas</div>
+      ${i<=ci?`<div class="trace-step-op">Responsável: ${resp}</div>`:''}
+    </div>`;
+  }).join('');
+  cont.innerHTML=`<div class="section-row">
+    <div class="card" style="min-width:265px;max-width:295px">
+      <div class="card-title">Dados do Projeto</div>
+      <div style="font-family:'JetBrains Mono',monospace;font-size:22px;color:var(--accent);margin-bottom:6px">${p.cod}</div>
+      <div style="font-size:14px;color:var(--text);margin-bottom:12px">${p.nome}</div>
+      <hr style="border:none;border-top:1px solid var(--border);margin:14px 0">
+      <div style="font-size:12px;color:var(--text3);line-height:2.2">
+        Material: <span style="color:var(--text)">${p.mat||'—'}</span><br>
+        Qtd. Chapas: <span style="color:var(--text)">${p.qtd||'—'}</span><br>
+        Responsável: <span style="color:var(--text)">${resp}</span><br>
+        Prazo: <span style="color:var(--text)">${fmt(p.prazo)}</span><br>
+        Progresso: <span style="color:var(--accent)">${ci+1}/${etapas.length}</span><br>
+        Status: ${statusBadge(p.status)}
+      </div>
+    </div>
+    <div class="card" style="flex:1"><div class="card-title">Linha do Tempo de Produção</div><div class="trace-timeline">${steps}</div></div>
+  </div>`;
+}
+
+function renderPipeline(){
+  renderPipeHTML('full-pipeline');
+  const c=getPipeCounts();
+  ['conf','laser','dobra'].forEach(id=>{const el=document.getElementById('pipe-'+id);if(el)el.textContent=c[id]||0;});
+  const pf=document.getElementById('pipe-final');if(pf)pf.textContent=(c['soldaC']||0)+(c['soldaI']||0)+(c['embal']||0);
+  const tb=document.getElementById('pipe-detail-table');
+  if(tb) tb.innerHTML=projetos.map(p=>`<tr>
+    <td><span class="tag orange">${p.cod}</span></td><td>${p.nome}</td>
+    <td><span class="tag">${p.etapa||'—'}</span></td><td>${fmt(p.prazo)}</td>
+    <td>${(colaboradores.find(c=>c._id==p.resp||c.id==p.resp)||{nome:'—'}).nome}</td>
+    <td>${statusBadge(p.status)}</td>
+  </tr>`).join('');
+}
+
+function renderSetores(){
+  let ok=0,over=0,under=0;
+  setores.forEach(s=>{const p=s.meta>0?s.atual/s.meta:0;if(p>1.1)over++;else if(p>=0.8)ok++;else under++;});
+  ['bal-ok','bal-over','bal-under','bal-total'].forEach((id,i)=>{
+    const el=document.getElementById(id);
+    if(el)el.textContent=[ok,over,under,setores.length][i];
+  });
+  const sl=document.getElementById('setores-list');
+  if(!sl)return;
+  sl.innerHTML=setores.map(s=>{
+    const pct=s.meta>0?Math.min(Math.round(s.atual/s.meta*100),130):0;
+    const hhpct=s.hhmax>0?Math.min(Math.round(s.hh/s.hhmax*100),100):0;
+    const{color,label,cls}=balInfo(s);
+    const alocados=colaboradores.filter(c=>c.setor===s.nome);
+    const docId=s._id||s.id;
+    return`<div class="bal-setor">
+      <div class="bal-setor-head">
+        <div><div class="bal-setor-name">${s.nome}</div><div class="bal-setor-meta">Meta: ${s.meta} colaboradores · H×H meta: ${s.hhmax}h/semana</div></div>
+        <div style="display:flex;gap:7px;align-items:center">
+          <span class="status ${cls}">${label}</span>
+          <button class="btn btn-outline btn-xs" onclick="openSetorEdit('${docId}')">✏ Editar</button>
+          <button class="btn btn-danger btn-xs" onclick="removeSetor('${docId}')">✕</button>
+        </div>
+      </div>
+      <div class="bal-metric-row"><span class="bal-metric-label">Colaboradores</span><div class="bal-bar-wrap"><div class="bal-bar" style="width:${Math.min(pct,100)}%;background:${color}"></div></div><span class="bal-metric-val" style="color:${color}">${s.atual} / ${s.meta}</span></div>
+      <div class="bal-metric-row"><span class="bal-metric-label">H×H Realizadas</span><div class="bal-bar-wrap"><div class="bal-bar" style="width:${hhpct}%;background:var(--steel)"></div></div><span class="bal-metric-val" style="color:var(--steel2)">${s.hh}h / ${s.hhmax}h</span></div>
+      ${alocados.length?`<div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font-size:11px;color:var(--text3)">Alocados: ${alocados.map(c=>`<span style="color:var(--text2);margin-right:10px">◉ ${c.nome.split(' ')[0]}</span>`).join('')}</div>`:''}
+    </div>`;
+  }).join('');
+}
+
+function renderColabs(){
+  const q=(document.getElementById('colab-search')?.value||'').toLowerCase();
+  const f=colaboradores.filter(c=>(c.nome||'').toLowerCase().includes(q)||(c.setor||'').toLowerCase().includes(q)||(c.cargo||'').toLowerCase().includes(q));
+  const g=document.getElementById('colab-grid');if(!g)return;
+  if(!f.length){g.innerHTML='<div class="empty-state"><div class="empty-icon">◐</div>'+(colaboradores.length===0?'Nenhum colaborador cadastrado.':'Nenhum encontrado.')+'</div>';return;}
+  g.innerHTML=f.map(c=>`<div class="collab-item">
+    <div class="avatar">${ini(c.nome)}</div>
+    <div class="collab-info">
+      <div class="collab-name">${c.nome}</div>
+      <div class="collab-role">${c.cargo} · ${c.mat}</div>
+      <div class="collab-dept">${c.setor} — ${c.turno}</div>
+    </div>
+    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px">
+      <span style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--text2)">${c.horas||0}h</span>
+      <button class="btn btn-danger btn-sm" onclick="removeColab('${c._id||c.id}')">Remover</button>
+    </div>
+  </div>`).join('');
+}
+
+function renderResponsaveis(){
+  const g=document.getElementById('resp-grid');if(!g)return;
+  if(!responsaveis.length){
+    g.innerHTML='<div class="empty-state"><div class="empty-icon">⊕</div><div style="margin-bottom:8px">Nenhum responsável cadastrado ainda.</div><button class="btn btn-accent btn-sm" onclick="openModal(\'modal-resp\')">＋ Adicionar primeiro responsável</button></div>';
+    return;
+  }
+  g.innerHTML=responsaveis.map(r=>`
+    <div class="collab-item" id="resp-item-${r._id||r.id}">
+      <div class="avatar" style="background:linear-gradient(135deg,var(--accent),#c06010)">${ini(r.nome)}</div>
+      <div class="collab-info" id="resp-view-${r._id||r.id}">
+        <div class="collab-name">${r.nome}</div>
+        <div class="collab-role" style="color:var(--text3)">Responsável de Projetos</div>
+        <div class="collab-dept">${projetos.filter(p=>p.respId===(r._id||r.id)).length} projeto(s) atribuído(s)</div>
+      </div>
+      <div id="resp-edit-${r._id||r.id}" style="display:none;flex:1">
+        <input class="form-input" id="resp-input-${r._id||r.id}" value="${r.nome}" style="width:100%;font-size:13px">
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end;flex-shrink:0">
+        <button class="btn btn-outline btn-sm" id="resp-btn-edit-${r._id||r.id}" onclick="toggleRespEdit('${r._id||r.id}',true)">✏ Editar</button>
+        <button class="btn btn-accent btn-sm" id="resp-btn-save-${r._id||r.id}" onclick="saveRespEdit('${r._id||r.id}')" style="display:none">✓ Salvar</button>
+        <button class="btn btn-danger btn-sm" onclick="removeResp('${r._id||r.id}')">✕ Remover</button>
+      </div>
+    </div>`).join('');
+}
+
+function renderUsuarios(){
+  const g=document.getElementById('usuarios-grid');if(!g)return;
+  if(currentUserProfile?.perfil!=='admin'){g.innerHTML='<div class="empty-state"><div class="empty-icon">🔒</div>Acesso restrito ao administrador</div>';return;}
+  g.innerHTML=`<div class="card" style="margin-bottom:20px">
+    <div class="card-title">Gerenciamento de Usuários</div>
+    <div style="font-size:13px;color:var(--text2);line-height:1.8;margin-bottom:16px">
+      Para criar, editar ou remover usuários do sistema Firebase, acesse diretamente o
+      <a href="https://console.firebase.google.com" target="_blank" style="color:var(--accent)">Firebase Console</a>
+      → Authentication → Users.<br>
+      Após criar o usuário no console, volte aqui para atribuir o perfil.
+    </div>
+    <button class="btn btn-accent" onclick="openModal('modal-novo-usuario')">＋ Criar Usuário pelo App</button>
+  </div>
+  <div style="background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:16px 18px">
+    <div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--text3);margin-bottom:12px">Perfis disponíveis</div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px">
+      ${[['operador','Operador','Visualiza e atualiza etapas de projetos','var(--text3)'],
+         ['supervisor','Supervisor','Pode criar e editar projetos e colaboradores','var(--steel)'],
+         ['admin','Administrador','Acesso total, cria usuários e gerencia sistema','var(--accent)']].map(([id,nome,desc,cor])=>`
+      <div style="background:var(--bg4);border:1px solid var(--border);border-radius:5px;padding:14px">
+        <div style="font-size:13px;font-weight:600;color:${cor};margin-bottom:4px">${nome}</div>
+        <div style="font-size:11px;color:var(--text3)">${desc}</div>
+      </div>`).join('')}
+    </div>
+  </div>`;
+}
+
+// ── AÇÕES — SETORES ──────────────────────────────────
+window.addSetor = async function(){
+  const nome=document.getElementById('st-nome').value.trim();
+  if(!nome){alert('Informe o nome do setor.');return}
+  const dados={nome,
+    atual:parseInt(document.getElementById('st-atual').value)||0,
+    meta:parseInt(document.getElementById('st-meta').value)||1,
+    hh:parseInt(document.getElementById('st-hh').value)||0,
+    hhmax:parseInt(document.getElementById('st-hhmax').value)||1,
+    criadoEm:new Date().toISOString()
+  };
+    setores.push({...dados,_id:Date.now().toString()});
+    lsSet('setores',setores);
+    flashSave();renderSetores();updateSetorSelects();
+  } else {
+    await addDoc(collection(db,'setores'),dados);
+  }
+  closeModal('modal-setor');
+  ['st-nome','st-atual','st-meta','st-hh','st-hhmax'].forEach(id=>document.getElementById(id).value='');
+};
+
+window.openSetorEdit = function(id){
+  const s=setores.find(x=>(x._id||x.id)===id||String(x._id)===String(id));if(!s)return;
+  document.getElementById('st-edit-id').value=id;
+  document.getElementById('st-edit-nome').value=s.nome;
+  document.getElementById('st-edit-atual').value=s.atual;
+  document.getElementById('st-edit-meta').value=s.meta;
+  document.getElementById('st-edit-hh').value=s.hh;
+  document.getElementById('st-edit-hhmax').value=s.hhmax;
+  openModal('modal-setor-edit');
+};
+
+window.saveSetorEdit = async function(){
+  const id=document.getElementById('st-edit-id').value;
+  const dados={
+    nome:document.getElementById('st-edit-nome').value.trim(),
+    atual:parseInt(document.getElementById('st-edit-atual').value)||0,
+    meta:parseInt(document.getElementById('st-edit-meta').value)||1,
+    hh:parseInt(document.getElementById('st-edit-hh').value)||0,
+    hhmax:parseInt(document.getElementById('st-edit-hhmax').value)||1,
+  };
+  await persistDoc('setores',id,dados);
+  closeModal('modal-setor-edit');
+};
+
+window.removeSetor = async function(id){
+  if(!confirm('Remover setor?'))return;
+  await deleteFireDoc('setores',id);
+};
+
+window.updateSetorSelects = function(){
+  const sel=document.getElementById('cl-setor');if(!sel)return;
+  const cur=sel.value;
+  sel.innerHTML=setores.map(s=>`<option${s.nome===cur?' selected':''}>${s.nome}</option>`).join('');
+};
+
+// ── AÇÕES — PROJETOS ─────────────────────────────────
+window.addProjeto = async function(){
+  const cod=document.getElementById('pj-cod').value.trim();
+  const nome=document.getElementById('pj-nome').value.trim();
+  if(!cod||!nome){alert('Preencha código e nome.');return}
+  const checked=[...document.querySelectorAll('#pj-etapas-sel input:checked')].map(i=>i.value);
+  if(!checked.length){alert('Selecione ao menos uma etapa.');return}
+  const respSel=document.getElementById('pj-resp');
+  const dados={cod,nome,
+    mat:document.getElementById('pj-mat').value.trim(),
+    qtd:parseInt(document.getElementById('pj-qtd').value)||1,
+    respId:respSel.value,
+    prazo:document.getElementById('pj-prazo').value,
+    etapas:checked,etapaIdx:0,etapa:checked[0],status:'idle',
+    criadoEm:new Date().toISOString(),
+    criadoPor:currentUser?.uid||'demo'
+  };
+    projetos.unshift({...dados,_id:Date.now().toString()});
+    lsSet('projs',projetos);flashSave();renderProjetos();renderDashboard();
+  } else {
+    await addDoc(collection(db,'projetos'),dados);
+  }
+  closeModal('modal-proj');
+  ['pj-cod','pj-nome','pj-mat','pj-qtd','pj-prazo'].forEach(id=>document.getElementById(id).value='');
+};
+
+window.removeProj = async function(id){
+  if(!confirm('Remover projeto?'))return;
+  await deleteFireDoc('projetos',id);
+};
+
+window.advStage = async function(id){
+  const p=projetos.find(pj=>(pj._id||pj.id)===id);if(!p)return;
+  if(!p.etapas){p.etapas=STAGE_NAMES;p.etapaIdx=STAGE_NAMES.indexOf(p.etapa)||0;}
+  if(p.etapaIdx<p.etapas.length-1){
+    p.etapaIdx++;p.etapa=p.etapas[p.etapaIdx];
+    p.status=p.etapaIdx===p.etapas.length-1?'ok':'progress';
+    await persistDoc('projetos',id,{etapaIdx:p.etapaIdx,etapa:p.etapa,status:p.status});
+  }
+};
+
+window.backStage = async function(id){
+  const p=projetos.find(pj=>(pj._id||pj.id)===id);if(!p)return;
+  if(!p.etapas){p.etapas=STAGE_NAMES;p.etapaIdx=STAGE_NAMES.indexOf(p.etapa)||0;}
+  if(p.etapaIdx>0){
+    p.etapaIdx--;p.etapa=p.etapas[p.etapaIdx];
+    p.status=p.etapaIdx===0?'idle':'progress';
+    await persistDoc('projetos',id,{etapaIdx:p.etapaIdx,etapa:p.etapa,status:p.status});
+  }
+};
+
+window.setProjetoParado = async function(id){
+  const p=projetos.find(pj=>(pj._id||pj.id)===id);if(!p)return;
+  const motivo=prompt(`🚨 PARADA NÃO PLANEJADA\n\nProjeto: ${p.cod} — ${p.nome}\nEtapa atual: ${p.etapa||'—'}\n\nDescreva o motivo da parada (obrigatório):`);
+  if(motivo===null||!motivo.trim()){alert('Motivo obrigatório.');return;}
+  p.status='stop';
+  await persistDoc('projetos',id,{status:'stop',motivoParada:motivo.trim(),dataParada:new Date().toISOString()});
+};
+
+window.retornarProjeto = async function(id){
+  const p=projetos.find(pj=>(pj._id||pj.id)===id);if(!p)return;
+  const etapas=p.etapas||STAGE_NAMES;
+  const idx=p.etapaIdx||0;
+  const novoStatus=idx>=etapas.length-1?'ok':'progress';
+  p.status=novoStatus;
+  await persistDoc('projetos',id,{status:novoStatus,motivoParada:null,dataParada:null});
+};
+
+window.editProjEtapas = function(id){
+  const p=projetos.find(pj=>(pj._id||pj.id)===id);if(!p)return;
+  document.getElementById('ep-proj-id').value=id;
+  document.getElementById('ep-proj-titulo').textContent=`${p.cod} — ${p.nome}`;
+  const etapas=p.etapas||STAGE_NAMES;
+  document.getElementById('ep-etapas-sel').innerHTML=STAGES.map(s=>{
+    const name=s.label.replace('\n',' ');
+    return`<label style="display:flex;align-items:center;gap:8px;padding:5px 0;cursor:pointer;font-size:13px;color:var(--text2)">
+      <input type="checkbox" value="${name}" ${etapas.includes(name)?'checked':''} style="accent-color:var(--accent);width:14px;height:14px">
+      ${s.icon} ${name}
+    </label>`;
+  }).join('');
+  openModal('modal-edit-etapas');
+};
+
+window.saveEtapasEdit = async function(){
+  const id=document.getElementById('ep-proj-id').value;
+  const p=projetos.find(pj=>(pj._id||pj.id)===id);if(!p)return;
+  const checked=[...document.querySelectorAll('#ep-etapas-sel input:checked')].map(i=>i.value);
+  if(!checked.length){alert('Selecione ao menos uma etapa.');return}
+  p.etapas=checked;
+  if(p.etapaIdx>=checked.length)p.etapaIdx=checked.length-1;
+  p.etapa=checked[p.etapaIdx];
+  await persistDoc('projetos',id,{etapas:p.etapas,etapaIdx:p.etapaIdx,etapa:p.etapa});
+  closeModal('modal-edit-etapas');
+};
+
+// ── AÇÕES — COLABORADORES ────────────────────────────
+window.addColab = async function(){
+  const nome=document.getElementById('cl-nome').value.trim();
+  if(!nome){alert('Preencha o nome.');return}
+  const setor=document.getElementById('cl-setor').value;
+  const dados={nome,
+    cargo:document.getElementById('cl-cargo').value.trim(),setor,
+    mat:document.getElementById('cl-mat').value.trim()||`SS-${Date.now()}`,
+    turno:document.getElementById('cl-turno').value,horas:0,
+    criadoEm:new Date().toISOString()
+  };
+    colaboradores.push({...dados,_id:Date.now().toString()});
+    lsSet('colabs',colaboradores);flashSave();renderColabs();
+  } else {
+    await addDoc(collection(db,'colaboradores'),dados);
+    // Atualiza contador no setor
+    const st=setores.find(x=>x.nome===setor);
+    if(st) await persistDoc('setores',st._id,{atual:(st.atual||0)+1});
+  }
+  closeModal('modal-colab');
+  ['cl-nome','cl-cargo','cl-mat'].forEach(id=>document.getElementById(id).value='');
+};
+
+window.removeColab = async function(id){
+  if(!confirm('Remover colaborador?'))return;
+  const c=colaboradores.find(x=>(x._id||x.id)===id);
+  await deleteFireDoc('colaboradores',id);
+    colaboradores=colaboradores.filter(x=>x._id!==id);
+    lsSet('colabs',colaboradores);renderColabs();
+  } else if(c){
+    const st=setores.find(x=>x.nome===c.setor);
+    if(st) await persistDoc('setores',st._id,{atual:Math.max(0,(st.atual||1)-1)});
+  }
+};
+
+// ── AÇÕES — RESPONSÁVEIS ─────────────────────────────
+window.addResp = async function(){
+  const nome=document.getElementById('rp-nome').value.trim();
+  if(!nome){alert('Informe o nome.');return}
+  const dados={nome,criadoEm:new Date().toISOString()};
+    responsaveis.push({...dados,_id:Date.now().toString()});
+    lsSet('resps',responsaveis);flashSave();renderResponsaveis();
+  } else {
+    await addDoc(collection(db,'responsaveis'),dados);
+  }
+  closeModal('modal-resp');
+  document.getElementById('rp-nome').value='';
+};
+
+window.removeResp = async function(id){
+  if(!confirm('Remover responsável?'))return;
+  await deleteFireDoc('responsaveis',id);
+};
+
+window.resetResponsaveis = async function(){
+  if(!confirm('Remover TODOS os responsáveis?'))return;
+  const snap=await getDocs(collection(db,'responsaveis'));
+  await Promise.all(snap.docs.map(d=>deleteDoc(d.ref)));
+};
+
+window.toggleRespEdit = function(id,on){
+  document.getElementById('resp-view-'+id).style.display=on?'none':'block';
+  document.getElementById('resp-edit-'+id).style.display=on?'flex':'none';
+  document.getElementById('resp-btn-edit-'+id).style.display=on?'none':'inline-flex';
+  document.getElementById('resp-btn-save-'+id).style.display=on?'inline-flex':'none';
+  if(on)document.getElementById('resp-input-'+id)?.focus();
+};
+
+window.saveRespEdit = async function(id){
+  const v=document.getElementById('resp-input-'+id)?.value.trim();
+  if(!v){alert('O nome não pode estar vazio.');return}
+  const r=responsaveis.find(x=>(x._id||x.id)===id);
+  if(r){r.nome=v;}
+  await persistDoc('responsaveis',id,{nome:v});
+  else toggleRespEdit(id,false);
+};
+
+// ── CRIAR USUÁRIO (Admin) ────────────────────────────
+window.criarUsuario = async function(){
+  const nome=document.getElementById('nu-nome').value.trim();
+  const email=document.getElementById('nu-email').value.trim();
+  const senha=document.getElementById('nu-senha').value;
+  const perfil=document.getElementById('nu-perfil').value;
+  if(!nome||!email||!senha){alert('Preencha todos os campos.');return}
+  if(senha.length<6){alert('Senha deve ter mínimo 6 caracteres.');return}
+
+  // Verificar limite de 6 usuários (verificação via Firestore)
+  try{
+    const usersSnap=await getDocs(collection(db,'usuarios'));
+    if(usersSnap.size>=6){alert('Limite de 6 usuários atingido no plano gratuito.');return;}
+  }catch(e){}
+
+  try{
+    // Cria no Firebase Auth (requer Admin SDK em prod; aqui usamos Client SDK)
+    const cred=await createUserWithEmailAndPassword(auth,email,senha);
+    await updateProfile(cred.user,{displayName:nome});
+    // Salva perfil no Firestore
+    await setDoc(doc(db,'usuarios',cred.user.uid),{nome,email,perfil,criadoEm:new Date().toISOString()});
+    alert(`✅ Usuário "${nome}" criado com sucesso!\nO usuário pode fazer login com:\nE-mail: ${email}`);
+    closeModal('modal-novo-usuario');
+    ['nu-nome','nu-email','nu-senha'].forEach(id=>document.getElementById(id).value='');
+  }catch(e){
+    const msgs={'auth/email-already-in-use':'Este e-mail já está cadastrado.','auth/weak-password':'Senha fraca (mínimo 6 caracteres).'};
+    alert('Erro: '+(msgs[e.code]||e.message));
+  }
+};
+
+// ── MODAIS ────────────────────────────────────────────
+window.openModal = function(id){
+  if(id==='modal-proj'){
+    const sel=document.getElementById('pj-resp');
+    if(!responsaveis.length){sel.innerHTML='<option value="">— Vá em Responsáveis e cadastre primeiro —</option>';}
+    else{sel.innerHTML=responsaveis.map(r=>`<option value="${r._id||r.id}">${r.nome}</option>`).join('');}
+    document.getElementById('pj-etapas-sel').innerHTML=STAGES.map(s=>`
+      <label style="display:flex;align-items:center;gap:8px;padding:5px 0;cursor:pointer;font-size:13px;color:var(--text2)">
+        <input type="checkbox" value="${s.label.replace('\n',' ')}" style="accent-color:var(--accent);width:14px;height:14px">
+        ${s.icon} ${s.label.replace('\n',' ')}
+      </label>`).join('');
+  }
+  if(id==='modal-colab') updateSetorSelects();
+  document.getElementById(id).classList.add('open');
+};
+window.closeModal = function(id){document.getElementById(id).classList.remove('open')};
+document.querySelectorAll('.modal-overlay').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('open')}));
+
+// ── HELPERS ───────────────────────────────────────────
+function statusBadge(s){const l={ok:'Concluído',progress:'Em Andamento',warn:'Atenção',stop:'Parado',idle:'Aguardando'};return`<span class="status ${s||'idle'}">${l[s]||s}</span>`}
+function fmt(d){if(!d)return'—';try{const[y,m,dd]=d.split('-');return`${dd}/${m}/${y}`}catch{return d}}
+function ini(n){if(!n)return'?';return n.split(' ').slice(0,2).map(w=>w[0]).join('').toUpperCase()}
+
+// Relógio
+setInterval(()=>{const el=document.getElementById('clockBadge');if(el)el.textContent=new Date().toLocaleTimeString('pt-BR')},1000);
+</script>
+</body>
+</html>
